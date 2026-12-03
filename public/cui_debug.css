@@ -64,12 +64,22 @@ body {
   height: 19px;
 }
 
+.svg-folder-heart {
+  width: 15px;
+  height: 19px;
+}
+
 .svg-folder-shared-upload {
   width: 15px;
   height: 19px;
 }
 
 .svg-folder-shared {
+  width: 15px;
+  height: 19px;
+}
+
+.svg-folder-star {
   width: 15px;
   height: 19px;
 }

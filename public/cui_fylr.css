@@ -812,6 +812,7 @@ MODIFIER concerns either a state or a sizing or both, XXX-hover, XXX-sm
   --green: #7ca751;
   --teal: #3e9e88;
   --cyan: #17a2b8;
+  --brown: #986801;
   --white: #ffffff;
   --gray: #adb5bd;
   --gray-dark: #393c3f;
@@ -1654,12 +1655,22 @@ body {
   height: 19px;
 }
 
+.svg-folder-heart {
+  width: 15px;
+  height: 19px;
+}
+
 .svg-folder-shared-upload {
   width: 15px;
   height: 19px;
 }
 
 .svg-folder-shared {
+  width: 15px;
+  height: 19px;
+}
+
+.svg-folder-star {
   width: 15px;
   height: 19px;
 }
@@ -5315,6 +5326,9 @@ todo (nice-to-have): we could possibly further optimize here to reduce JS code
 }
 .css-swatch.cui-swatch-color-cyan {
   background-color: #17a2b8;
+}
+.css-swatch.cui-swatch-color-brown {
+  background-color: #986801;
 }
 .css-swatch.cui-swatch-color-white {
   background-color: #ffffff;
