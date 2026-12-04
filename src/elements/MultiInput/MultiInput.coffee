@@ -245,6 +245,7 @@ class CUI.MultiInput extends CUI.DataFieldInput
 
 				form = new CUI.Form
 					data: @__userSelectedData
+					class: "cui-form--dense"
 					fields: =>
 						fields = @_control.getKeys().map((key) =>
 							type: CUI.Checkbox
