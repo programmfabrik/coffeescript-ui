@@ -60128,7 +60128,6 @@ CUI.MultiInput = (function(superClass) {
         });
         form.start();
         userSelectablePopover = new CUI.Popover({
-          "class": "ez5-multi-input-user-selectable-popover",
           pane: {
             padded: true,
             content: form
