@@ -60094,6 +60094,7 @@ CUI.MultiInput = (function(superClass) {
         });
         form = new CUI.Form({
           data: _this.__userSelectedData,
+          "class": "cui-form--dense",
           fields: function() {
             var fields;
             fields = _this._control.getKeys().map(function(key) {
@@ -60127,6 +60128,7 @@ CUI.MultiInput = (function(superClass) {
         });
         form.start();
         userSelectablePopover = new CUI.Popover({
+          "class": "ez5-multi-input-user-selectable-popover",
           pane: {
             padded: true,
             content: form

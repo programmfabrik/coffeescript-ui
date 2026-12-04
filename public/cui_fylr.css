@@ -6420,8 +6420,11 @@ todo (nice-to-have): we could possibly further optimize here to reduce JS code
     margin-left: 0;
   }
 }
-.cui-form.cui-form--output-only {
-  --form-cell-gap: $spacer-sm;
+.cui-form.cui-form--dense {
+  --form-cell-gap: 0.5rem;
+}
+.cui-form.cui-form--dense .cui-form-row:last-child {
+  margin-bottom: 0;
 }
 
 /*
