@@ -8,7 +8,8 @@
 // bundle and checked in with it, and everybody who ships the bundle reads it
 // from there instead of keeping a list of their own.
 //
-// Nothing is listed by hand. A package is in the list when webpack has read a
+// Nothing is listed by hand; by hand is only the license text a package fails
+// to bring along (see SUPPLIED). A package is in the list when webpack has read a
 // file of it for this build: the modules of the JavaScript bundle, what the
 // stylesheets import and the files that are copied as they are. That includes
 // the copies `gulp thirdparty` puts into src/scss/thirdparty/, which are files
@@ -29,6 +30,23 @@ const MODULES = 'node_modules';
 const BUILD_ONLY = new Set([
 	'css-loader',
 ]);
+
+// License texts a package does not bring along, taken from the repository of
+// the package and checked in below thirdparty-licenses/. An entry holds for
+// the version it was taken for: when the version changes, or the package
+// brings a license file of its own, the build stops, so that the text is
+// looked at again and not passed on for code it was not written for.
+const SUPPLIED = {
+	// The package declares ISC and has no license file, so the notice ISC asks
+	// to pass on is missing. Its repository has had the MIT license of its
+	// author since 2018 (commit 657d53ce), for the code of 1.1.3 unchanged
+	// (#66440).
+	formatcoords: {
+		version: '1.1.3',
+		license: 'MIT',
+		file: 'thirdparty-licenses/formatcoords/LICENSE',
+	},
+};
 
 class ThirdpartyPlugin {
 	// options.filename: the file to write, relative to the output directory
@@ -70,7 +88,12 @@ class ThirdpartyPlugin {
 				if (BUILD_ONLY.has(pkg.name)) {
 					continue;
 				}
-				components.push(component(dir, pkg));
+				components.push(component(dir, pkg, root, problems));
+			}
+			for (const name of Object.keys(SUPPLIED)) {
+				if (!components.some((c) => c.name === name)) {
+					problems.push(`${name} is no package of the build any more; remove its entry of SUPPLIED and ${SUPPLIED[name].file}`);
+				}
 			}
 			components.sort((a, b) => compare(a.name, b.name) || compare(a.version, b.version));
 
@@ -143,8 +166,8 @@ function readPackage(dir) {
 	return pkg;
 }
 
-function component(dir, pkg) {
-	return {
+function component(dir, pkg, root, problems) {
+	const c = {
 		name: pkg.name,
 		version: pkg.version,
 		license: license(pkg),
@@ -152,6 +175,19 @@ function component(dir, pkg) {
 		description: pkg.description || '',
 		license_text: licenseText(dir),
 	};
+	const supplied = SUPPLIED[pkg.name];
+	if (!supplied) {
+		return c;
+	}
+	if (supplied.version !== pkg.version) {
+		problems.push(`${pkg.name} is ${pkg.version}, its license text in SUPPLIED was taken for ${supplied.version}`);
+	} else if (c.license_text !== '') {
+		problems.push(`${pkg.name} ${pkg.version} brings a license file now; remove its entry of SUPPLIED`);
+	} else {
+		c.license = supplied.license;
+		c.license_text = readText(path.join(root, supplied.file));
+	}
+	return c;
 }
 
 // license is what package.json declares, as an SPDX expression.
@@ -184,7 +220,11 @@ function licenseText(dir) {
 	if (names.length === 0) {
 		return '';
 	}
-	return fs.readFileSync(path.join(dir, names[0]), 'utf8')
+	return readText(path.join(dir, names[0]));
+}
+
+function readText(file) {
+	return fs.readFileSync(file, 'utf8')
 		.replace(/^﻿/, '')
 		.replace(/\r\n?/g, '\n')
 		.replace(/[ \t]+$/gm, '')
