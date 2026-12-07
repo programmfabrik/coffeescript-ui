@@ -6424,7 +6424,7 @@ todo (nice-to-have): we could possibly further optimize here to reduce JS code
   --form-cell-gap: 0;
 }
 .cui-form.cui-form--dense {
-  --form-cell-gap: 0.5rem;
+  --form-cell-gap: 0.25rem;
 }
 
 /*
