@@ -46,7 +46,7 @@
 	
 	// use this if ALL rows in the form should be placed denser (like a list of checkboxes)
 	&.cui-form--dense {
-		--form-cell-gap: #{$spacer-sm};
+		--form-cell-gap: #{$spacer-xs};
 	}	
 }
 
