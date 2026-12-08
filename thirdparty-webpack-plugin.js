@@ -42,6 +42,26 @@ class ThirdpartyPlugin {
 	apply(compiler) {
 		const root = compiler.context ? path.resolve(compiler.context, '..') : process.cwd();
 
+		// a node_modules that npm ci has not caught up with bundles other versions than the lock names
+		compiler.hooks.emit.tapPromise(PLUGIN, async (compilation) => {
+			const lock = readLock(root);
+			const stale = [];
+			for (const dir of this.packageDirs(compilation, root)) {
+				const pkg = readPackage(dir);
+				if (!pkg || BUILD_ONLY.has(pkg.name)) {
+					continue;
+				}
+				const key = lockKey(dir);
+				const locked = lock[key] && lock[key].version;
+				if (locked !== pkg.version) {
+					stale.push(`${key} is ${pkg.version}, package-lock.json has ${locked || 'none'}`);
+				}
+			}
+			if (stale.length > 0) {
+				throw new Error(`${PLUGIN}: node_modules is out of date, run npm ci: ${stale.sort().join('; ')}`);
+			}
+		});
+
 		compiler.hooks.afterEmit.tapPromise(PLUGIN, async (compilation) => {
 			const packages = new Map();
 			const problems = [];
@@ -58,11 +78,8 @@ class ThirdpartyPlugin {
 				packages.set(dir, pkg);
 			};
 
-			for (const file of readFiles(compilation)) {
-				const dir = this.packageDir(file, root);
-				if (dir) {
-					add(dir);
-				}
+			for (const dir of this.packageDirs(compilation, root)) {
+				add(dir);
 			}
 
 			const components = [];
@@ -85,6 +102,18 @@ class ThirdpartyPlugin {
 			const target = path.join(compiler.options.output.path, this.filename);
 			await fs.promises.writeFile(target, JSON.stringify(out, null, '\t') + '\n');
 		});
+	}
+
+	// packageDirs returns the directories of the packages the build has read a file of.
+	packageDirs(compilation, root) {
+		const dirs = new Set();
+		for (const file of readFiles(compilation)) {
+			const dir = this.packageDir(file, root);
+			if (dir) {
+				dirs.add(dir);
+			}
+		}
+		return dirs;
 	}
 
 	// packageDir returns the directory of the package a file belongs to, or
@@ -124,6 +153,16 @@ function* readFiles(compilation) {
 			yield path.resolve(compilation.compiler.context, asset.info.sourceFilename);
 		}
 	}
+}
+
+// readLock returns the packages of package-lock.json, keyed by their path from the root.
+function readLock(root) {
+	return JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8')).packages || {};
+}
+
+// lockKey is the key of a package directory in package-lock.json: its path from the outermost node_modules on.
+function lockKey(dir) {
+	return dir.slice(dir.indexOf(path.sep + MODULES + path.sep) + 1).split(path.sep).join('/');
 }
 
 function compare(a, b) {
