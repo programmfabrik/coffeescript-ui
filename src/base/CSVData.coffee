@@ -188,11 +188,12 @@ class CUI.CSVData extends CUI.Element
 					idx = idx + 1
 					continue
 
-				if quotechar == null and char in auto_quotechars
+				# Detect them only where they act: a quote opens a column, a delimiter is outside quotes.
+				if quotechar == null and column_chars.length == 0 and char in auto_quotechars
 					quotechar = char
 					# console.info("CSVData.parse: detected quotechar:", quotechar)
 
-				if delimiter == null and char in auto_delimiters
+				if delimiter == null and not in_quotes and char in auto_delimiters
 					delimiter = char
 					# console.info("CSVData.parse: detected delimiter:", delimiter)
 
