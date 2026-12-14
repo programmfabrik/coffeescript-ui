@@ -22597,10 +22597,10 @@ CUI.CSVData = (function(superClass) {
             idx = idx + 1;
             continue;
           }
-          if (quotechar === null && indexOf.call(auto_quotechars, char) >= 0) {
+          if (quotechar === null && column_chars.length === 0 && indexOf.call(auto_quotechars, char) >= 0) {
             quotechar = char;
           }
-          if (delimiter === null && indexOf.call(auto_delimiters, char) >= 0) {
+          if (delimiter === null && !in_quotes && indexOf.call(auto_delimiters, char) >= 0) {
             delimiter = char;
           }
           if (char === quotechar && (column_chars.length === 0 || in_quotes)) {
