@@ -46058,7 +46058,9 @@ CUI.FileUpload = (function(superClass) {
         check: String
       },
       headers: {
-        check: "PlainObject"
+        check: function(v) {
+          return CUI.util.isPlainObject(v) || CUI.util.isFunction(v);
+        }
       },
       add_filename_to_url: {
         "default": false,
@@ -46108,6 +46110,9 @@ CUI.FileUpload = (function(superClass) {
         check: Function
       },
       onBeforeDone: {
+        check: Function
+      },
+      onBeforeFail: {
         check: Function
       }
     });
@@ -46218,6 +46223,7 @@ CUI.FileUpload = (function(superClass) {
           fileUpload: _this,
           batch: batch,
           onBeforeDone: _this._onBeforeDone,
+          onBeforeFail: _this._onBeforeFail,
           onDequeue: function(f) {
             if (typeof _this._onDequeue === "function") {
               _this._onDequeue(f);
@@ -46406,15 +46412,16 @@ CUI.FileUpload = (function(superClass) {
   };
 
   FileUpload.prototype.uploadFile = function(file) {
-    var ref, url;
+    var headers, ref, url;
     url = this.getUrl();
     if ((ref = file._file) != null ? ref.hasOwnProperty("upload_url") : void 0) {
       url = file._file.upload_url;
     }
+    headers = CUI.util.isFunction(this._headers) ? this._headers(file) : this._headers;
     if (this._add_filename_to_url) {
-      return file.upload(url + file.getName(), this._name, this._headers);
+      return file.upload(url + file.getName(), this._name, headers);
     } else {
-      return file.upload(url, this._name, this._headers);
+      return file.upload(url, this._name, headers);
     }
   };
 
@@ -47160,6 +47167,9 @@ CUI.FileUploadFile = (function(superClass) {
       },
       onBeforeDone: {
         check: Function
+      },
+      onBeforeFail: {
+        check: Function
       }
     });
   };
@@ -47255,8 +47265,12 @@ CUI.FileUploadFile = (function(superClass) {
       case "STARTED":
       case "PROGRESS":
       case "COMPLETED":
-        if ((ref = this.__upload) != null) {
-          ref.abort();
+        if (this.__decidingFail) {
+          this.__fail("ABORT");
+        } else {
+          if ((ref = this.__upload) != null) {
+            ref.abort();
+          }
         }
         break;
       case "ABORT":
@@ -47352,16 +47366,28 @@ CUI.FileUploadFile = (function(superClass) {
         };
       })(this)).fail((function(_this) {
         return function(data, status, statusText) {
-          if (statusText === "abort") {
-            _this.__progress.status = "ABORT";
-          }
-          if (_this.__progress.status !== "ABORT") {
-            _this.__progress.status = "FAILED";
-          }
+          var promise;
           _this.__progress.fail = _this.__upload.response();
           _this.__progress.fail_xhr = _this.__upload.getXHR();
-          _this.__upload = null;
-          return _this.__dfr.reject(_this);
+          if (statusText === "abort" || _this.__progress.status === "ABORT") {
+            _this.__fail("ABORT");
+            return;
+          }
+          promise = typeof _this._onBeforeFail === "function" ? _this._onBeforeFail(_this) : void 0;
+          if (!CUI.util.isPromise(promise)) {
+            _this.__fail("FAILED");
+            return;
+          }
+          _this.__decidingFail = true;
+          return promise.done(function() {
+            if (_this.__decidingFail) {
+              return _this.__sendAgain();
+            }
+          }).fail(function() {
+            if (_this.__decidingFail) {
+              return _this.__fail("FAILED");
+            }
+          });
         };
       })(this));
     } else {
@@ -47379,6 +47405,24 @@ CUI.FileUploadFile = (function(superClass) {
     this.__progress.percent = 0;
     this.__dfr.notify(this);
     return this.__promise;
+  };
+
+  FileUploadFile.prototype.__fail = function(status) {
+    this.__decidingFail = false;
+    this.__progress.status = status;
+    this.__upload = null;
+    return this.__dfr.reject(this);
+  };
+
+  FileUploadFile.prototype.__sendAgain = function() {
+    this.__decidingFail = false;
+    this.__upload = null;
+    delete this.__progress.fail;
+    delete this.__progress.fail_xhr;
+    this.__progress.loaded = 0;
+    this.__progress.percent = null;
+    this.queue();
+    return this._fileUpload.uploadNextFiles();
   };
 
   return FileUploadFile;
