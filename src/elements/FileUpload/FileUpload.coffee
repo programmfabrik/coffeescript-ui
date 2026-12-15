@@ -23,8 +23,10 @@ class CUI.FileUpload extends CUI.Element
 			name:
 				default: CUI.defaults.FileUpload.name
 				check: String
+			# a function is called with the FileUploadFile for every file sent
 			headers:
-				check: "PlainObject"
+				check: (v) ->
+					CUI.util.isPlainObject(v) or CUI.util.isFunction(v)
 			add_filename_to_url:
 				default: false
 				mandatory: true
@@ -60,6 +62,9 @@ class CUI.FileUpload extends CUI.Element
 			# callback which can be used
 			# to let the file reject or resolve
 			onBeforeDone:
+				check: Function
+			# return a promise which resolves to send the file again
+			onBeforeFail:
 				check: Function
 
 	readOpts: ->
@@ -150,6 +155,7 @@ class CUI.FileUpload extends CUI.Element
 				fileUpload: @
 				batch: batch
 				onBeforeDone: @_onBeforeDone
+				onBeforeFail: @_onBeforeFail
 				onDequeue: (f) =>
 					@_onDequeue?(f)
 					@_onUpdate?(f)
@@ -293,10 +299,11 @@ class CUI.FileUpload extends CUI.Element
 		url = @getUrl()
 		if file._file?.hasOwnProperty("upload_url")
 			url = file._file.upload_url
+		headers = if CUI.util.isFunction(@_headers) then @_headers(file) else @_headers
 		if @_add_filename_to_url
-			file.upload(url+file.getName(), @_name, @_headers)
+			file.upload(url+file.getName(), @_name, headers)
 		else
-			file.upload(url, @_name, @_headers)
+			file.upload(url, @_name, headers)
 
 	checkBatchDone: (file) ->
 		alarm = false

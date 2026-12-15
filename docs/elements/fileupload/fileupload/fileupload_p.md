@@ -4,6 +4,7 @@
 |		---				|			---				|	:---:					|	:---:		|		---					|
 |	url	|	<dt>&lt;String&gt;	|	-	|	yes	|	Lorem	|
 |	name	|	<dt>&lt;String&gt;	|	CUI.defaults.FileUpload.nam	|	no	|	Lorem	|
+|	headers	|	<dt>&lt;PlainObject&gt; or function(file)	|	-	|	no	|	Request headers. A function is called for every file sent.	|
 |	parallel	|	<dt>&lt;Integer&gt; >= 1	|	2	|	no	|	Lorem	|
 
 
@@ -21,6 +22,7 @@
 |	onFail	|	<dt>function()	|	-	|	no	|	Lorem	|
 |	onAlways	|	<dt>function()	|	-	|	no	|	Lorem	|
 |	onBeforeDone	|	<dt>function()	|	-	|	no	|	Lorem	|
+|	onBeforeFail	|	<dt>function(file)	|	-	|	no	|	Return a promise which resolves to send the file again, otherwise the file fails.	|
 ```
 
 @@include(../../../core/element/element_p.md)

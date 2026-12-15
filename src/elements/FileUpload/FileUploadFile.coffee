@@ -42,6 +42,9 @@ class CUI.FileUploadFile extends CUI.Element
 			# to let the file reject or resolve
 			onBeforeDone:
 				check: Function
+			# return a promise which resolves to send the file again
+			onBeforeFail:
+				check: Function
 
 	queue: ->
 		@__progress.status = "QUEUED"
@@ -110,7 +113,11 @@ class CUI.FileUploadFile extends CUI.Element
 				@__dfr.reject(@)
 			when "STARTED","PROGRESS","COMPLETED"
 				# console.debug("FileUploadFile.abort:", @__upload)
-				@__upload?.abort()
+				if @__decidingFail
+					# the request is over, there is nothing left to abort
+					@__fail("ABORT")
+				else
+					@__upload?.abort()
 			when "ABORT","DEQUEUED"
 				;
 				# do nothing
@@ -194,18 +201,28 @@ class CUI.FileUploadFile extends CUI.Element
 					onDone()
 
 			.fail (data, status, statusText) =>
-				# "abort" may be set by jQuery
-				# console.warn("FileUploadFile.fail", status, statusText)
-				if statusText == "abort"
-					@__progress.status = "ABORT"
-
-				if @__progress.status != "ABORT"
-					@__progress.status = "FAILED"
-
 				@__progress.fail = @__upload.response()
 				@__progress.fail_xhr = @__upload.getXHR()
-				@__upload = null
-				@__dfr.reject(@)
+
+				# "abort" may be set by jQuery
+				# console.warn("FileUploadFile.fail", status, statusText)
+				if statusText == "abort" or @__progress.status == "ABORT"
+					@__fail("ABORT")
+					return
+
+				promise = @_onBeforeFail?(@)
+				if not CUI.util.isPromise(promise)
+					@__fail("FAILED")
+					return
+
+				@__decidingFail = true
+				promise
+				.done =>
+					if @__decidingFail
+						@__sendAgain()
+				.fail =>
+					if @__decidingFail
+						@__fail("FAILED")
 		else
 			CUI.setTimeout
 				call: =>
@@ -218,3 +235,19 @@ class CUI.FileUploadFile extends CUI.Element
 		@__progress.percent = 0
 		@__dfr.notify(@)
 		@__promise
+
+	__fail: (status) ->
+		@__decidingFail = false
+		@__progress.status = status
+		@__upload = null
+		@__dfr.reject(@)
+
+	__sendAgain: ->
+		@__decidingFail = false
+		@__upload = null
+		delete(@__progress.fail)
+		delete(@__progress.fail_xhr)
+		@__progress.loaded = 0
+		@__progress.percent = null
+		@queue()
+		@_fileUpload.uploadNextFiles()
